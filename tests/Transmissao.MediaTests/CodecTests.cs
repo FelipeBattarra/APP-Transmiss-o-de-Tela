@@ -56,6 +56,32 @@ public class CodecTests
     }
 
     [Fact]
+    public void AnnexB_parameter_sets_are_found_and_can_be_prepended()
+    {
+        using var encoder = H264Encoder.Create(320, 240, 30, 500, ["libx264"]);
+        var packets = new List<VideoPacket>();
+        var frame = new byte[320 * 240 * 4];
+        unsafe
+        {
+            fixed (byte* p = frame)
+                for (int i = 0; i < 3; i++) encoder.Encode((IntPtr)p, 320 * 4, 320, 240, i * 33_333, i == 2, packets.Add);
+        }
+        var sets = AnnexB.ExtractParameterSets(packets[0].Data.Span);
+        Assert.NotNull(sets);
+        Assert.True(AnnexB.HasParameterSets(packets[2].Data.Span));
+        Assert.False(AnnexB.HasParameterSets(packets[1].Data.Span));
+
+        // Um quadro-chave sem SPS/PPS não decodifica sozinho; com os parâmetros na frente, sim.
+        var key = packets[2].Data.ToArray();
+        var withoutSets = key.Skip(sets!.Length).ToArray();
+        Assert.False(AnnexB.HasParameterSets(withoutSets));
+        using var decoder = new H264Decoder();
+        int decoded = 0;
+        decoder.Decode(sets.Concat(withoutSets).ToArray(), 0, _ => decoded++);
+        Assert.Equal(1, decoded);
+    }
+
+    [Fact]
     public void Decoder_reports_garbage_without_crashing()
     {
         using var decoder = new H264Decoder();

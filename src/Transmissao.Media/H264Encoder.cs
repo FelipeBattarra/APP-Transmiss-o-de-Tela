@@ -22,6 +22,7 @@ public sealed unsafe class H264Encoder : IDisposable
     private long _lastPtsUs = -1;
     private readonly Dictionary<long, long> _ptsToUs = new();
     private readonly AVPixelFormat _pixFmt;
+    private byte[]? _parameterSets;
 
     public string CodecName { get; }
     public int Width { get; }
@@ -59,7 +60,7 @@ public sealed unsafe class H264Encoder : IDisposable
         _ctx->profile = ffmpeg.AV_PROFILE_H264_HIGH;
 
         AVDictionary* options = null;
-        foreach (var (k, v) in OptionsFor(codecName))
+        foreach (var (k, v) in OptionsFor(codecName, fps))
             ffmpeg.av_dict_set(&options, k, v, 0);
         int result = ffmpeg.avcodec_open2(_ctx, codec, &options);
         ffmpeg.av_dict_free(&options);
@@ -101,10 +102,10 @@ public sealed unsafe class H264Encoder : IDisposable
         throw new FFmpegException("Nenhum codificador H.264 funcionou: " + string.Join("; ", errors));
     }
 
-    private static IEnumerable<(string, string)> OptionsFor(string codec) => codec switch
+    private static IEnumerable<(string, string)> OptionsFor(string codec, int fps) => codec switch
     {
         "h264_nvenc" => [("preset", "p2"), ("tune", "ull"), ("zerolatency", "1"), ("rc", "cbr"), ("delay", "0"), ("forced-idr", "1")],
-        "h264_amf" => [("usage", "ultralowlatency"), ("quality", "speed"), ("rc", "cbr")],
+        "h264_amf" => [("usage", "ultralowlatency"), ("quality", "speed"), ("rc", "cbr"), ("header_spacing", (fps * 2).ToString())],
         "h264_qsv" => [("preset", "veryfast"), ("look_ahead", "0"), ("async_depth", "1"), ("forced_idr", "1")],
         "h264_mf" => [("hw_encoding", "1"), ("rate_control", "cbr"), ("scenario", "display_remoting")],
         "libx264" => [("preset", "veryfast"), ("tune", "zerolatency")],
@@ -171,6 +172,7 @@ public sealed unsafe class H264Encoder : IDisposable
             {
                 var data = new ReadOnlySpan<byte>(_packet->data, _packet->size).ToArray();
                 bool key = (_packet->flags & ffmpeg.AV_PKT_FLAG_KEY) != 0;
+                if (key) data = EnsureParameterSets(data);
                 long us = _ptsToUs.Remove(_packet->pts, out var v) ? v : _lastPtsUs;
                 if (_ptsToUs.Count > 256) _ptsToUs.Clear(); // segurança contra vazamento se o codificador descartar quadros
                 onPacket(new VideoPacket(us, key, data));
@@ -180,6 +182,25 @@ public sealed unsafe class H264Encoder : IDisposable
                 ffmpeg.av_packet_unref(_packet);
             }
         }
+    }
+
+    /// <summary>
+    /// Quem entra no meio precisa de SPS/PPS no quadro-chave. Alguns codificadores por hardware
+    /// só mandam no primeiro quadro: guardamos e repetimos quando faltar.
+    /// </summary>
+    private byte[] EnsureParameterSets(byte[] keyframe)
+    {
+        var sets = AnnexB.ExtractParameterSets(keyframe);
+        if (sets != null)
+        {
+            _parameterSets = sets;
+            return keyframe;
+        }
+        if (_parameterSets == null) return keyframe;
+        var merged = new byte[_parameterSets.Length + keyframe.Length];
+        _parameterSets.CopyTo(merged, 0);
+        keyframe.CopyTo(merged, _parameterSets.Length);
+        return merged;
     }
 
     private void EnsureScaler(int srcW, int srcH)

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Transmissao.App/Transmissao.App.csproj" />
     <Project Path="src/Transmissao.Core/Transmissao.Core.csproj" />
     <Project Path="src/Transmissao.Media/Transmissao.Media.csproj" />
   </Folder>

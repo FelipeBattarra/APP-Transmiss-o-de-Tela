@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Transmissao.Core.Logging;
@@ -101,6 +100,8 @@ public sealed class Discovery : IAsyncDisposable
                 sender.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.Broadcast, true);
                 sender.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastTimeToLive, 1);
                 sender.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastLoopback, true);
+                // Força a saída do multicast por esta interface (PCs com VPN/VirtualBox têm várias).
+                sender.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, address.GetAddressBytes());
                 sender.Bind(new IPEndPoint(address, 0));
                 sender.SendTo(payload, new IPEndPoint(MulticastGroup, _port));
                 if (broadcast != null) sender.SendTo(payload, new IPEndPoint(broadcast, _port));
