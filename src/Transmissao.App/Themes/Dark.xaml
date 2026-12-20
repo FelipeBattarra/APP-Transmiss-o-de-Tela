@@ -32,10 +32,8 @@
         <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
     </Style>
 
-    <Style TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource Text}"/>
-        <Setter Property="TextWrapping" Value="NoWrap"/>
-    </Style>
+    <!-- Sem Foreground aqui de propósito: um estilo implícito de TextBlock no App vale também dentro
+         dos templates e apagaria a cor dos botões. A cor do texto vem herdada da janela. -->
     <Style TargetType="TextBlock" x:Key="Muted">
         <Setter Property="Foreground" Value="{StaticResource Muted}"/>
     </Style>
