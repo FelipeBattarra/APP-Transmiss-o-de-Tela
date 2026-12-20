@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Transmissao.Core/Transmissao.Core.csproj" />
+    <Project Path="src/Transmissao.Media/Transmissao.Media.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Transmissao.MediaTests/Transmissao.MediaTests.csproj" />
     <Project Path="tests/Transmissao.Tests/Transmissao.Tests.csproj" />
   </Folder>
 </Solution>
