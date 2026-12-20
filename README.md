@@ -1,8 +1,8 @@
 # Transmissão de Tela
 
-## ⬇️ [Baixar o instalador (Windows)](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/releases/latest/download/TransmissaoDeTela-win-Setup.exe)
+## ⬇️ [Baixar o instalador (Windows)](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/raw/main/instalador/TransmissaoDeTela-win-Setup.exe)
 
-Baixe, dê dois cliques e siga a seção [Instalar](#instalar). Todas as versões ficam em [Releases](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/releases).
+Baixe, dê dois cliques e siga a seção [Instalar](#instalar). O arquivo fica na pasta [`instalador/`](instalador/) deste repositório (versão 0.1.0).
 
 ---
 
@@ -18,7 +18,7 @@ Nada passa pela internet: quem assiste conecta direto no PC de quem transmite, c
 
 ## Instalar
 
-Baixe o [instalador](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/releases/latest/download/TransmissaoDeTela-win-Setup.exe) e rode nos dois PCs. Se o instalador pedir o .NET 10, aceite: ele instala sozinho.
+Baixe o [instalador](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/raw/main/instalador/TransmissaoDeTela-win-Setup.exe) e rode nos dois PCs. Se o instalador pedir o .NET 10, aceite: ele instala sozinho.
 
 Para publicar uma versão nova: crie uma tag `vX.Y.Z` (ex.: `git tag v0.2.0 && git push --tags`). O GitHub Actions gera o instalador e cria a release, e o link acima passa a apontar para ela.
 
