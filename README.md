@@ -1,5 +1,11 @@
 # Transmissão de Tela
 
+## ⬇️ [Baixar o instalador (Windows)](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/releases/latest/download/TransmissaoDeTela-win-Setup.exe)
+
+Baixe, dê dois cliques e siga a seção [Instalar](#instalar). Todas as versões ficam em [Releases](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/releases).
+
+---
+
 App para Windows que transmite uma **janela** ou a **tela inteira** para outros PCs da **mesma rede local (LAN)**, com áudio por aplicativo. O fluxo e as opções seguem o estilo da transmissão do TeamSpeak: escolher a fonte, ajustar qualidade e áudio, e iniciar ao vivo.
 
 Nada passa pela internet: quem assiste conecta direto no PC de quem transmite, com tudo criptografado.
@@ -12,7 +18,9 @@ Nada passa pela internet: quem assiste conecta direto no PC de quem transmite, c
 
 ## Instalar
 
-Rode `TransmissaoDeTela-win-Setup.exe` nos dois PCs (gerado pelo GitHub Actions em cada push, em **Actions → build → Artifacts**, ou em **Releases** para versões marcadas com tag `v*`).
+Baixe o [instalador](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/releases/latest/download/TransmissaoDeTela-win-Setup.exe) e rode nos dois PCs. Se o instalador pedir o .NET 10, aceite: ele instala sozinho.
+
+Para publicar uma versão nova: crie uma tag `vX.Y.Z` (ex.: `git tag v0.2.0 && git push --tags`). O GitHub Actions gera o instalador e cria a release, e o link acima passa a apontar para ela.
 
 Na primeira vez, o Windows pergunta se o app pode usar a rede: marque **Redes privadas**. Como o instalador não é assinado, o SmartScreen pode avisar: clique em **Mais informações → Executar assim mesmo**.
 
