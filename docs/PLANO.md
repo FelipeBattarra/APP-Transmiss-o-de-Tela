@@ -133,3 +133,12 @@ Cada etapa termina com um .zip gerado pelo GitHub Actions para você testar nos 
 - **Jogos com anti-cheat ou tela cheia exclusiva:** alguns podem não aparecer na captura de janela. A alternativa é capturar a tela inteira.
 - **Aviso do SmartScreen:** sem um certificado de assinatura de código pago, o Windows mostra um aviso ao instalar. Para uso pessoal, basta clicar em "Executar assim mesmo".
 - **Media Foundation por hardware** varia entre fabricantes de placa de vídeo. Se algum driver der problema, o plano B é o FFmpeg.
+
+## Decisões tomadas durante a implementação
+
+- **Vídeo com FFmpeg em vez de Media Foundation direto.** O FFmpeg (já com NVENC, AMF, QuickSync, Media Foundation e x264) dá uma API só para todos os codificadores e permitiu testar codificação e decodificação de verdade fora do Windows. O custo é o instalador maior (~50 MB).
+- **Miniaturas por GDI (PrintWindow/BitBlt) em vez de DWM Thumbnails.** Mais simples dentro de listas WPF e não acende a borda amarela do Windows 10 em todas as janelas. As miniaturas se atualizam a cada 2 segundos.
+- **Decodificação por software no espectador.** Suficiente até 1440p na maioria dos PCs; decodificação pela GPU fica como melhoria futura.
+- **Sincronia de áudio e vídeo por baixa latência.** Vídeo é mostrado assim que decodifica e o áudio toca com buffer de até 200 ms (o excesso é descartado). Na LAN isso mantém os dois alinhados.
+- **Sem atualização automática por enquanto.** O repositório é privado, e baixar releases privadas exigiria guardar um token dentro do app. O instalador do Velopack já está pronto para ligar isso se o repositório (ou só as releases) ficar público.
+- **Firewall:** em vez de criar regra no instalador (exigiria administrador), o Windows pergunta na primeira execução e o app avisa se a rede estiver como Pública.

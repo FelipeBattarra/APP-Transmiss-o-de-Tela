@@ -1,0 +1,70 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux-tests:
+    name: Testes (Linux, inclui vídeo/áudio)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: FFmpeg do sistema (para os testes de mídia)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: dotnet test tests/Transmissao.Tests -c Release
+      - run: dotnet test tests/Transmissao.MediaTests -c Release
+
+  windows:
+    name: Testes e instalador (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Versão
+        id: version
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart("v") }
+          else { $v = "0.1.${{ github.run_number }}" }
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      # Os testes de rede rodam aqui com o TLS do Windows (Schannel), que é o que o app usa de verdade.
+      - run: dotnet test tests/Transmissao.Tests -c Release
+
+      - name: Publicar
+        run: dotnet publish src/Transmissao.App -c Release -r win-x64 --self-contained false -p:Version=${{ steps.version.outputs.value }} -o publish
+
+      - name: Gerar instalador (Velopack)
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          vpk pack --packId TransmissaoDeTela --packVersion ${{ steps.version.outputs.value }} `
+            --packDir publish --mainExe TransmissaoDeTela.exe --packTitle "Transmissão de Tela" `
+            --framework net10.0-x64-desktop --outputDir Releases
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TransmissaoDeTela-${{ steps.version.outputs.value }}
+          path: |
+            Releases/*-Setup.exe
+            Releases/*-Portable.zip
+
+      - name: Publicar release (tags v*)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: gh release create "${{ github.ref_name }}" Releases/*-Setup.exe Releases/*-Portable.zip --title "${{ github.ref_name }}" --generate-notes
