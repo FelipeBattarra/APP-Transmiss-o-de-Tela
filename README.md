@@ -2,7 +2,7 @@
 
 ## ⬇️ [Baixar o instalador (Windows)](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/raw/main/instalador/TransmissaoDeTela-win-Setup.exe)
 
-Baixe, dê dois cliques e siga a seção [Instalar](#instalar). O arquivo fica na pasta [`instalador/`](instalador/) deste repositório (versão 0.1.0).
+Baixe, dê dois cliques e siga a seção [Instalar](#instalar). O arquivo fica na pasta [`instalador/`](instalador/) deste repositório (versão 0.1.1).
 
 ---
 

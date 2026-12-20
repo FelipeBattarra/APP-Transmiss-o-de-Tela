@@ -20,7 +20,7 @@
             <StackPanel Margin="0,0,8,0">
                 <Border Style="{StaticResource Card}" Height="200" Width="360" Padding="0" ClipToBounds="True">
                     <Grid>
-                        <TextBlock x:Name="SourceName" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12"/>
+                        <TextBlock x:Name="SourceName" Style="{StaticResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12"/>
                         <Image x:Name="Preview" Stretch="Uniform"/>
                     </Grid>
                 </Border>
@@ -73,11 +73,11 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock x:Name="NoAppsText" Style="{StaticResource Muted}" Margin="14,4,14,12" TextWrapping="Wrap" Visibility="Collapsed"
+                            <TextBlock x:Name="NoAppsText" Style="{StaticResource MutedText}" Margin="14,4,14,12" TextWrapping="Wrap" Visibility="Collapsed"
                                        Text="Nenhum aplicativo está tocando som agora. Abra o jogo ou app e clique em Atualizar lista."/>
                         </Grid>
                         <Button x:Name="RefreshAppsButton" Style="{StaticResource Link}" Content="Atualizar lista" HorizontalAlignment="Right" Margin="0,0,14,10" Click="RefreshApps_Click"/>
-                        <TextBlock x:Name="AllSystemText" Style="{StaticResource Muted}" Margin="14,0,14,12" TextWrapping="Wrap" Visibility="Collapsed"
+                        <TextBlock x:Name="AllSystemText" Style="{StaticResource MutedText}" Margin="14,0,14,12" TextWrapping="Wrap" Visibility="Collapsed"
                                    Text="Todo o som do PC vai junto, menos o deste app."/>
                     </StackPanel>
                 </Border>

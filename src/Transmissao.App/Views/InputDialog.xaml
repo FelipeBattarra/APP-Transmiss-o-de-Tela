@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterOwner">
     <StackPanel Margin="24">
         <TextBlock x:Name="PromptText" TextWrapping="Wrap" Margin="0,0,0,6"/>
-        <TextBlock x:Name="HintText" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+        <TextBlock x:Name="HintText" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
         <TextBox x:Name="Input"/>
         <TextBlock x:Name="ErrorText" Foreground="{StaticResource Danger}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">

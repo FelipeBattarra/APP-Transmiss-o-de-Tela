@@ -9,10 +9,10 @@
             <StackPanel>
                 <TextBlock Text="Transmissão de Tela" FontSize="24" FontWeight="SemiBold"/>
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <TextBlock Style="{StaticResource Muted}" Text="Este PC: "/>
+                    <TextBlock Style="{StaticResource MutedText}" Text="Este PC: "/>
                     <TextBlock x:Name="LocalNameText" FontWeight="SemiBold"/>
                     <Button Style="{StaticResource Link}" Content="Renomear" Margin="10,0,0,0" Click="Rename_Click"/>
-                    <TextBlock x:Name="LocalIdText" Style="{StaticResource Muted}" Margin="16,0,0,0"/>
+                    <TextBlock x:Name="LocalIdText" Style="{StaticResource MutedText}" Margin="16,0,0,0"/>
                 </StackPanel>
             </StackPanel>
         </Grid>
@@ -24,7 +24,7 @@
 
         <!-- Rodapé -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
-            <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center"/>
+            <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center"/>
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource Link}" Content="Dispositivos confiáveis" Click="Trusted_Click"/>
                 <Button Style="{StaticResource Link}" Content="Abrir pasta de logs" Margin="20,0,0,0" Click="Logs_Click"/>
@@ -46,7 +46,7 @@
                         <Button Style="{StaticResource Link}" Content="Conectar por IP" HorizontalAlignment="Right" Click="ConnectIp_Click"/>
                     </Grid>
                     <Grid>
-                        <TextBlock x:Name="NoDevicesText" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                        <TextBlock x:Name="NoDevicesText" Style="{StaticResource MutedText}" TextWrapping="Wrap" TextAlignment="Center"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"
                                    Text="Procurando outros PCs com o app aberto nesta rede…&#10;&#10;Se nada aparecer, confira se os dois estão na mesma rede e se o Windows permitiu o app no firewall (redes privadas). Você também pode usar Conectar por IP."/>
                         <ListBox x:Name="DevicesList" ItemContainerStyle="{StaticResource PlainItem}">
@@ -66,7 +66,7 @@
                                                         <TextBlock Text="AO VIVO" FontSize="11" FontWeight="Bold"/>
                                                     </Border>
                                                 </StackPanel>
-                                                <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Details}" Margin="0,3,0,0"/>
+                                                <TextBlock Style="{StaticResource MutedText}" FontSize="12" Text="{Binding Details}" Margin="0,3,0,0"/>
                                             </StackPanel>
                                         </DockPanel>
                                     </Border>
@@ -82,7 +82,7 @@
                 <Grid>
                     <StackPanel x:Name="IdlePanel" VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock Text="Sua transmissão" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="340" Margin="0,10,0,20"
+                        <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="340" Margin="0,10,0,20"
                                    Text="Escolha uma janela ou tela inteira para mostrar aos PCs pareados da rede."/>
                         <Button Style="{StaticResource Primary}" Content="Transmitir minha tela" FontSize="16" Padding="28,12" Click="StartStream_Click"/>
                     </StackPanel>
@@ -95,7 +95,7 @@
                                 </Border>
                                 <TextBlock x:Name="LiveSourceText" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="320"/>
                             </StackPanel>
-                            <TextBlock x:Name="LiveDetailsText" Style="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="LiveDetailsText" Style="{StaticResource MutedText}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
                             <TextBlock x:Name="ViewersTitle" Text="Espectadores" FontWeight="SemiBold" Margin="0,18,0,8"/>
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
@@ -103,7 +103,7 @@
                             <Button Style="{StaticResource DangerButton}" Content="Encerrar transmissão" Click="StopStream_Click"/>
                         </StackPanel>
                         <Grid>
-                            <TextBlock x:Name="NoViewersText" Style="{StaticResource Muted}" Text="Ninguém assistindo ainda." Margin="0,4"/>
+                            <TextBlock x:Name="NoViewersText" Style="{StaticResource MutedText}" Text="Ninguém assistindo ainda." Margin="0,4"/>
                             <ListBox x:Name="ViewersList" ItemContainerStyle="{StaticResource PlainItem}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
@@ -112,7 +112,7 @@
                                                 <Button DockPanel.Dock="Right" Content="Remover" Click="Kick_Click"/>
                                                 <StackPanel VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Details}"/>
+                                                    <TextBlock Style="{StaticResource MutedText}" FontSize="12" Text="{Binding Details}"/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>

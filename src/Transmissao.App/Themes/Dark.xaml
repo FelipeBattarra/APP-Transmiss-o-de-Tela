@@ -34,7 +34,7 @@
 
     <!-- Sem Foreground aqui de propósito: um estilo implícito de TextBlock no App vale também dentro
          dos templates e apagaria a cor dos botões. A cor do texto vem herdada da janela. -->
-    <Style TargetType="TextBlock" x:Key="Muted">
+    <Style TargetType="TextBlock" x:Key="MutedText">
         <Setter Property="Foreground" Value="{StaticResource Muted}"/>
     </Style>
     <Style TargetType="TextBlock" x:Key="SectionTitle">

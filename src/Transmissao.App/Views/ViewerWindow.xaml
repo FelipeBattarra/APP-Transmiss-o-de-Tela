@@ -26,7 +26,7 @@
                         <TextBlock Text="AO VIVO" FontSize="11" FontWeight="Bold"/>
                     </Border>
                     <TextBlock x:Name="TitleText" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="StatsText" Style="{StaticResource Muted}" FontSize="12" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatsText" Style="{StaticResource MutedText}" FontSize="12" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
             </DockPanel>
         </Border>

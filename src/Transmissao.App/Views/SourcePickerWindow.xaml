@@ -33,7 +33,7 @@
         <!-- Prévia da fonte escolhida -->
         <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Height="210" Width="380" Padding="0" ClipToBounds="True">
             <Grid>
-                <TextBlock x:Name="PreviewHint" Text="Selecionar fonte…" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock x:Name="PreviewHint" Text="Selecionar fonte…" Style="{StaticResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 <Image x:Name="PreviewImage" Stretch="Uniform"/>
             </Grid>
         </Border>
@@ -49,7 +49,7 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
                         <ItemsControl x:Name="WindowsList" ItemTemplate="{StaticResource SourceCard}" ItemsPanel="{StaticResource TwoColumns}"/>
                     </ScrollViewer>
-                    <TextBlock x:Name="NoWindowsText" Style="{StaticResource Muted}" Text="Nenhuma janela aberta para transmitir." HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <TextBlock x:Name="NoWindowsText" Style="{StaticResource MutedText}" Text="Nenhuma janela aberta para transmitir." HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                 </Grid>
             </TabItem>
             <TabItem Header="Telas">

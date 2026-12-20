@@ -5,11 +5,11 @@
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="22">
         <TextBlock DockPanel.Dock="Top" Style="{StaticResource H1}" Text="Dispositivos confiáveis"/>
-        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,14"
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,14"
                    Text="Estes PCs foram pareados com este e se conectam sem pedir código. Remova um PC para exigir um novo pareamento."/>
         <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Fechar" IsCancel="True" Margin="0,14,0,0" Click="Close_Click"/>
         <Grid>
-            <TextBlock x:Name="EmptyText" Style="{StaticResource Muted}" Text="Nenhum PC pareado ainda." HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock x:Name="EmptyText" Style="{StaticResource MutedText}" Text="Nenhum PC pareado ainda." HorizontalAlignment="Center" VerticalAlignment="Center"/>
             <ListBox x:Name="List" ItemContainerStyle="{StaticResource PlainItem}">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
@@ -18,7 +18,7 @@
                                 <Button DockPanel.Dock="Right" Content="Remover" Click="Remove_Click" Tag="{Binding Fingerprint}"/>
                                 <StackPanel>
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Details}"/>
+                                    <TextBlock Style="{StaticResource MutedText}" FontSize="12" Text="{Binding Details}"/>
                                 </StackPanel>
                             </DockPanel>
                         </Border>
