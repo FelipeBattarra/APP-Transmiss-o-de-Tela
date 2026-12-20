@@ -20,7 +20,7 @@ Nada passa pela internet: quem assiste conecta direto no PC de quem transmite, c
 
 Baixe o [instalador](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/raw/main/instalador/TransmissaoDeTela-win-Setup.exe) e rode nos dois PCs. Se o instalador pedir o .NET 10, aceite: ele instala sozinho.
 
-Para publicar uma versão nova: crie uma tag `vX.Y.Z` (ex.: `git tag v0.2.0 && git push --tags`). O GitHub Actions gera o instalador e cria a release, e o link acima passa a apontar para ela.
+Para publicar uma versão nova: crie uma tag `vX.Y.Z` (ex.: `git tag v0.2.0 && git push --tags`). O GitHub Actions gera o instalador e cria a release na página Releases. Cada push na `main` também gera o instalador em Actions → build → Artifacts.
 
 Na primeira vez, o Windows pergunta se o app pode usar a rede: marque **Redes privadas**. Como o instalador não é assinado, o SmartScreen pode avisar: clique em **Mais informações → Executar assim mesmo**.
 
