@@ -128,6 +128,18 @@ public sealed class StreamClient : IAsyncDisposable
         }
     }
 
+    /// <summary>Avisa o outro lado que estamos saindo (antes de cancelar a leitura).</summary>
+    public async Task SayByeAsync()
+    {
+        if (_channel == null) return;
+        try
+        {
+            using var cts = new CancellationTokenSource(500);
+            await _channel.SendAsync(MessageType.Bye, ReadOnlyMemory<byte>.Empty, cts.Token).ConfigureAwait(false);
+        }
+        catch { /* a conexão pode já ter caído */ }
+    }
+
     public async Task RequestKeyframeAsync()
     {
         if (_channel == null) return;

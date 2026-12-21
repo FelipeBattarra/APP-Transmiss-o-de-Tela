@@ -67,6 +67,14 @@ public sealed class StreamerSession : IAsyncDisposable
         _adaptive = new AdaptiveBitrate(_quality.VideoBitrateKbps, _quality.Fps, 0);
     }
 
+    /// <summary>Altura de saída considerando a redução automática de resolução.</summary>
+    private int? EffectiveHeight()
+    {
+        if (_adaptive.ResolutionScale >= 1) return _quality.Height;
+        int baseHeight = _quality.Height is { } h ? Math.Min(h, _sourceH) : _sourceH;
+        return Math.Max(240, (int)(baseHeight * _adaptive.ResolutionScale));
+    }
+
     /// <summary>Taxa de bits em uso agora (pode estar abaixo da escolhida se a rede estiver apertada).</summary>
     public int CurrentBitrateKbps => _adaptive.CurrentKbps;
     public int CurrentFps => _adaptive.CurrentFps;
@@ -99,7 +107,7 @@ public sealed class StreamerSession : IAsyncDisposable
 
     private StreamInfoMsg BuildInfo(int srcW, int srcH, bool hasAudio)
     {
-        var (w, h) = QualitySettings.OutputSize(srcW, srcH, _quality.Height);
+        var (w, h) = QualitySettings.OutputSize(srcW, srcH, EffectiveHeight());
         return new StreamInfoMsg(w, h, _quality.Fps, _quality.VideoBitrateKbps, hasAudio, AudioMixer.SampleRate, AudioMixer.Channels, Target.DisplayName);
     }
 
@@ -146,20 +154,29 @@ public sealed class StreamerSession : IAsyncDisposable
     /// <summary>Qualidade automática: olha a fila de envio e ajusta a taxa de bits do codificador.</summary>
     private void OnAdaptTick()
     {
-        if (!_adaptive.Update(_server.VideoBacklog, NowMs)) return;
+        int backlog = _server.VideoBacklog;
+        int delivered = _server.SampleSlowestDeliveredKbps();
+        double scaleBefore = _adaptive.ResolutionScale;
+        if (!_adaptive.Update(backlog, delivered, NowMs)) return;
         lock (_videoLock)
         {
             if (_stopped != 0 || _encoder == null) return;
             int kbps = _adaptive.CurrentKbps;
-            Log.Info($"Qualidade automática: {kbps} kbps, {_adaptive.CurrentFps} fps (fila {_server.VideoBacklog}).");
-            if (_encoder.SupportsDynamicBitrate)
+            Log.Info($"Qualidade automática: {kbps} kbps, {_adaptive.CurrentFps} fps, resolução x{_adaptive.ResolutionScale:0.##} " +
+                     $"(fila {backlog} quadros, entregue {delivered} kbps, teto {_adaptive.CeilingKbps?.ToString() ?? "-"}).");
+            if (_adaptive.ResolutionScale != scaleBefore)
+            {
+                // Mudou a resolução: novo codificador e aviso aos espectadores.
+                RecreateEncoderLocked();
+                _server.UpdateStreamInfo(BuildInfo(_sourceW, _sourceH, _audio.HasAudio));
+            }
+            else if (_encoder.SupportsDynamicBitrate)
             {
                 _encoder.SetBitrate(kbps);
             }
             else if (Math.Abs(kbps - _encoder.BitrateKbps) * 4 >= _encoder.BitrateKbps && NowMs - _lastEncoderRecreateMs > 3000)
             {
-                // Codificador sem troca dinâmica (AMF/Media Foundation): recria com a nova taxa.
-                RecreateEncoderLocked();
+                RecreateEncoderLocked(); // AMF/Media Foundation: sem troca dinâmica
             }
         }
     }
@@ -202,7 +219,7 @@ public sealed class StreamerSession : IAsyncDisposable
     private void RecreateEncoderLocked()
     {
         _encoder?.Dispose();
-        var (w, h) = QualitySettings.OutputSize(_sourceW, _sourceH, _quality.Height);
+        var (w, h) = QualitySettings.OutputSize(_sourceW, _sourceH, EffectiveHeight());
         _encoder = H264Encoder.Create(w, h, _quality.Fps, _adaptive.CurrentKbps, _forcedEncoder is null ? null : [_forcedEncoder]);
         _lastEncoderRecreateMs = NowMs;
         EncoderName = _encoder.CodecName;

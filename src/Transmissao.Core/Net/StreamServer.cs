@@ -25,7 +25,7 @@ public sealed class StreamServer : IAsyncDisposable
     private const int MaxConcurrentHandshakes = 8;
     private const int MaxPendingVideo = 30;
     private const int MaxPendingAudio = 50;
-    private static readonly TimeSpan ViewerIdleTimeout = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan ViewerIdleTimeout = TimeSpan.FromSeconds(10); // o espectador manda ping a cada 3 s
     private static readonly TimeSpan JoinApprovalTimeout = TimeSpan.FromSeconds(60);
 
     private readonly DeviceIdentity _identity;
@@ -86,6 +86,22 @@ public sealed class StreamServer : IAsyncDisposable
         get { lock (_gate) return _viewers.Count == 0 ? 0 : _viewers.Max(v => v.PendingVideo); }
     }
 
+    /// <summary>
+    /// Taxa (kbps) realmente enviada ao espectador mais lento desde a última chamada. -1 se não há espectadores.
+    /// </summary>
+    public int SampleSlowestDeliveredKbps()
+    {
+        ViewerConnection[] viewers;
+        lock (_gate) viewers = _viewers.ToArray();
+        int min = -1;
+        foreach (var v in viewers)
+        {
+            int k = v.SampleDeliveredKbps();
+            if (k >= 0 && (min < 0 || k < min)) min = k;
+        }
+        return min;
+    }
+
     public IReadOnlyList<ViewerInfo> Viewers
     {
         get { lock (_gate) return _viewers.Select(v => v.Info).ToList(); }
@@ -138,6 +154,9 @@ public sealed class StreamServer : IAsyncDisposable
 
         var payload = packet.Serialize();
         bool needKeyframe = false;
+        // Mais de ~0,5 s de vídeo na fila de alguém = atraso visível: descarta e recomeça do próximo quadro-chave.
+        int maxPending;
+        lock (_gate) maxPending = Math.Clamp((_info?.Fps ?? 30) / 2, 8, MaxPendingVideo);
         foreach (var v in viewers)
         {
             if (v.WaitingKeyframe)
@@ -145,7 +164,7 @@ public sealed class StreamServer : IAsyncDisposable
                 if (!packet.IsKeyframe) { needKeyframe = true; continue; }
                 v.WaitingKeyframe = false;
             }
-            if (v.PendingVideo >= MaxPendingVideo)
+            if (v.PendingVideo >= maxPending)
             {
                 // Espectador atrasado: descarta até o próximo quadro-chave, sem atrasar os outros.
                 v.WaitingKeyframe = true;
@@ -244,8 +263,13 @@ public sealed class StreamServer : IAsyncDisposable
 
             var viewer = new ViewerConnection(channel, new ViewerInfo(Guid.NewGuid(), hs.RemoteName, hs.RemoteFingerprint, channel.RemoteEndPoint, DateTime.Now));
             StreamInfoMsg? info;
+            List<ViewerConnection> replaced;
             lock (_gate)
             {
+                // Mesmo PC entrando de novo (reconexão, ou saiu e voltou): a conexão antiga é substituída,
+                // para não contar a mesma pessoa duas vezes.
+                replaced = _viewers.Where(v => string.Equals(v.Info.Fingerprint, hs.RemoteFingerprint, StringComparison.OrdinalIgnoreCase)).ToList();
+                foreach (var old in replaced) _viewers.Remove(old);
                 info = _info;
                 if (info == null || (ViewerLimit > 0 && _viewers.Count >= ViewerLimit))
                 {
@@ -255,6 +279,11 @@ public sealed class StreamServer : IAsyncDisposable
                 {
                     _viewers.Add(viewer);
                 }
+            }
+            foreach (var old in replaced)
+            {
+                old.EnqueueFinal(new Outgoing(MessageType.Kicked, Json.Encode(new KickedMsg("Você abriu esta transmissão em outra janela.")), OutKind.Control));
+                Log.Info($"Conexão antiga de {old.Info.Name} substituída pela nova.");
             }
             if (info == null)
             {
@@ -296,7 +325,8 @@ public sealed class StreamServer : IAsyncDisposable
         lock (_gate)
         {
             if (_info == null) return (false, "Este PC não está transmitindo agora.");
-            if (ViewerLimit > 0 && _viewers.Count >= ViewerLimit) return (false, "O limite de espectadores foi atingido.");
+            int others = _viewers.Count(v => !string.Equals(v.Info.Fingerprint, hs.RemoteFingerprint, StringComparison.OrdinalIgnoreCase));
+            if (ViewerLimit > 0 && others >= ViewerLimit) return (false, "O limite de espectadores foi atingido.");
         }
         if (!RequireApproval) return (true, null);
 
@@ -370,6 +400,7 @@ public sealed class StreamServer : IAsyncDisposable
         private readonly CancellationTokenSource _cts = new();
         private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _pendingVideo, _pendingAudio;
+        private long _sentBytes, _lastSampleBytes, _lastSampleTicks = Environment.TickCount64;
 
         public ViewerInfo Info { get; }
         public volatile bool WaitingKeyframe = true;
@@ -381,6 +412,17 @@ public sealed class StreamServer : IAsyncDisposable
         {
             _channel = channel;
             Info = info;
+        }
+
+        public int SampleDeliveredKbps()
+        {
+            long now = Environment.TickCount64, bytes = Interlocked.Read(ref _sentBytes);
+            long elapsed = now - _lastSampleTicks;
+            if (elapsed < 200) return -1;
+            int kbps = (int)((bytes - _lastSampleBytes) * 8 / elapsed);
+            _lastSampleBytes = bytes;
+            _lastSampleTicks = now;
+            return kbps;
         }
 
         public void Enqueue(Outgoing item)
@@ -435,6 +477,7 @@ public sealed class StreamServer : IAsyncDisposable
                     if (item.Kind == OutKind.Video) Interlocked.Decrement(ref _pendingVideo);
                     if (item.Kind == OutKind.Audio) Interlocked.Decrement(ref _pendingAudio);
                     await _channel.SendAsync(item.Type, item.Payload, ct).ConfigureAwait(false);
+                    Interlocked.Add(ref _sentBytes, item.Payload.Length + 5);
                 }
             }
             catch (OperationCanceledException) { }

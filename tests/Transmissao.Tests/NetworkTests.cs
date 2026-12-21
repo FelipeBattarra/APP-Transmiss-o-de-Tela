@@ -246,3 +246,57 @@ public class NetworkTests
         }
     }
 }
+
+public class ViewerDedupTests
+{
+    private sealed class Yes : IPairingPrompt, IJoinApprover
+    {
+        public Task<bool> ConfirmAsync(PairingRequest request, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> ApproveAsync(string viewerName, string fingerprint, CancellationToken ct) => Task.FromResult(true);
+    }
+
+    private sealed class NullSink : IStreamSink
+    {
+        public void OnStreamInfo(StreamInfoMsg info) { }
+        public void OnVideo(VideoPacket packet) { }
+        public void OnAudio(AudioPacket packet) { }
+        public void OnRoundTrip(TimeSpan rtt) { }
+    }
+
+    [Fact]
+    public async Task Same_pc_joining_again_replaces_old_connection_and_counts_once()
+    {
+        using var sid = DeviceIdentity.Create();
+        using var vid = DeviceIdentity.Create();
+        var yes = new Yes();
+        await using var server = new StreamServer(sid, new TrustStore(null), () => "S", yes, yes) { ViewerLimit = 1 };
+        server.Start(0);
+        server.BeginLive(new StreamInfoMsg(640, 360, 30, 1000, false, 48000, 2, "x"));
+        var ep = new IPEndPoint(IPAddress.Loopback, server.Port);
+        var trust = new TrustStore(null);
+
+        await using var c1 = new StreamClient(vid, trust, yes);
+        Assert.Null(await c1.JoinAsync(ep, null, "V", default));
+        var run1 = c1.RunAsync(new NullSink(), default);
+        while (server.Viewers.Count == 0) await Task.Delay(10);
+
+        // Mesmo PC de novo (limite 1 não pode barrar).
+        await using var c2 = new StreamClient(vid, trust, yes);
+        Assert.Null(await c2.JoinAsync(ep, null, "V", default));
+        using var cts = new CancellationTokenSource();
+        var run2 = c2.RunAsync(new NullSink(), cts.Token);
+
+        var end1 = await run1.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(EndReason.Kicked, end1.Reason);
+        await Task.Delay(200);
+        Assert.Single(server.Viewers);
+
+        // Sair avisando: some da lista na hora.
+        await c2.SayByeAsync();
+        var start = Environment.TickCount64;
+        while (server.Viewers.Count > 0 && Environment.TickCount64 - start < 3000) await Task.Delay(20);
+        Assert.Empty(server.Viewers);
+        cts.Cancel();
+        await run2;
+    }
+}

@@ -86,44 +86,56 @@ public class MediaLogicTests
 
 public class AdaptiveBitrateTests
 {
-    [Fact]
-    public void Drops_fast_on_congestion_and_recovers_slowly()
-    {
-        var a = new Transmissao.Core.Streaming.AdaptiveBitrate(8000, 60, 0);
-        Assert.True(a.Update(10, 0));
-        Assert.Equal(5200, a.CurrentKbps);
-        Assert.False(a.Update(10, 500));          // espera 1 s entre reduções
-        a.Update(10, 1000);
-        a.Update(10, 2000);
-        a.Update(10, 3000);
-        Assert.True(a.CurrentKbps < 1500);
-        Assert.Equal(15, a.CurrentFps);           // muito pouca banda: menos FPS
+    private static Transmissao.Core.Streaming.AdaptiveBitrate New(int kbps, int fps) => new(kbps, fps, 0);
 
-        // Conexão melhora: não sobe antes de 5 s calmos.
-        Assert.False(a.Update(0, 4000));
-        Assert.False(a.Update(0, 7500));
-        Assert.True(a.Update(0, 8000));          // 5 s depois da última fila cheia (3000)
-        long t = 8000;
-        while (a.IsReduced) { t += 500; a.Update(0, t); }
-        Assert.Equal(8000, a.CurrentKbps);
-        Assert.Equal(60, a.CurrentFps);
+    [Fact]
+    public void Cuts_once_to_what_was_delivered_and_waits_for_queue_to_drain()
+    {
+        var a = New(4000, 60);
+        Assert.True(a.Update(10, 2000, 0));
+        Assert.Equal(1700, a.CurrentKbps);       // 85% de 2000 entregues
+        Assert.Equal(4000, a.CeilingKbps);
+        Assert.False(a.Update(10, 1600, 1000));  // fila ainda esvaziando: não corta de novo
+        a.Update(10, 1600, 1500);
+        Assert.Equal(1360, a.CurrentKbps);       // continuou cheia depois de 1,5 s: corta de novo
     }
 
     [Fact]
-    public void Never_goes_below_minimum()
+    public void Recovers_to_just_below_ceiling_then_probes_slowly()
     {
-        var a = new Transmissao.Core.Streaming.AdaptiveBitrate(1000, 30, 0);
-        for (long t = 0; t < 20000; t += 1000) a.Update(50, t);
-        Assert.Equal(Transmissao.Core.Streaming.AdaptiveBitrate.MinKbps, a.CurrentKbps);
+        var a = New(4000, 60);
+        a.Update(10, 3000, 0);                    // teto 4000, cai para 2550
+        long t = 0;
+        while (t < 15000) { t += 500; a.Update(0, 2500, t); }
+        Assert.Equal(3600, a.CurrentKbps);        // 90% do teto, sem passar dele
+        while (t < 60000) { t += 500; a.Update(0, 3600, t); }
+        Assert.Equal(4000, a.CurrentKbps);        // depois de 20 s estável, sonda até o alvo
     }
 
     [Fact]
-    public void Medium_backlog_holds_steady()
+    public void Lowers_resolution_before_fps_and_keeps_30fps()
     {
-        var a = new Transmissao.Core.Streaming.AdaptiveBitrate(4000, 30, 0);
-        a.Update(10, 0);
+        var a = New(8000, 60);
+        long t = 0;
+        // Banda real de ~1500 kbps.
+        for (int i = 0; i < 20; i++) { a.Update(10, 1500, t); t += 1500; }
+        Assert.True(a.ResolutionScale < 1);
+        Assert.Equal(30, a.CurrentFps);
+        var b = New(3000, 30);
+        t = 0;
+        for (int i = 0; i < 20; i++) { b.Update(10, 400, t); t += 1500; }
+        Assert.Equal(30, b.CurrentFps);           // alvo 30: nunca cai para 15
+        Assert.Equal(0.5, b.ResolutionScale);
+        Assert.Equal(Transmissao.Core.Streaming.AdaptiveBitrate.MinKbps, b.CurrentKbps);
+    }
+
+    [Fact]
+    public void Steady_medium_queue_holds()
+    {
+        var a = New(4000, 30);
+        a.Update(10, 2000, 0);
         int reduced = a.CurrentKbps;
-        for (long t = 1000; t < 30000; t += 500) a.Update(2, t);
+        for (long t = 1000; t < 30000; t += 500) a.Update(2, 2000, t);
         Assert.Equal(reduced, a.CurrentKbps);
     }
 }

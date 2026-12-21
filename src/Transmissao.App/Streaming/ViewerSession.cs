@@ -226,6 +226,8 @@ public sealed class ViewerSession : IStreamSink, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        // Primeiro avisa quem transmite, para sair da lista de espectadores na hora.
+        if (_client is { } client) await client.SayByeAsync();
         _cts.Cancel();
         _videoQueue.Writer.TryComplete();
         foreach (var t in new[] { _loop, _decodeLoop })

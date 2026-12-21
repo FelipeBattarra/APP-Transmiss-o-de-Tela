@@ -11,9 +11,7 @@ public sealed unsafe class H264Decoder : IDisposable
     private AVCodecContext* _ctx;
     private AVFrame* _frame;
     private AVPacket* _packet;
-    private SwsContext* _sws;
-    private int _swsW, _swsH;
-    private AVPixelFormat _swsFmt;
+    private Scaler? _scaler;
     private byte[] _pixels = [];
 
     public H264Decoder()
@@ -74,27 +72,17 @@ public sealed unsafe class H264Decoder : IDisposable
     {
         int w = frame->width, h = frame->height;
         var fmt = (AVPixelFormat)frame->format;
-        if (_sws == null || w != _swsW || h != _swsH || fmt != _swsFmt)
+        if (_scaler == null || w != _scaler.SrcW || h != _scaler.SrcH || fmt != _scaler.SrcFmt)
         {
-            ffmpeg.sws_freeContext(_sws);
-            _sws = ffmpeg.sws_getContext(w, h, fmt, w, h, AVPixelFormat.AV_PIX_FMT_BGRA, ffmpeg.SWS_BILINEAR, null, null, null);
-            if (_sws == null) throw new FFmpegException("Não foi possível criar o conversor de imagem.");
-            var coeffs = ffmpeg.sws_getCoefficients(ffmpeg.SWS_CS_ITU709);
-            var arr = new int_array4();
-            for (uint i = 0; i < 4; i++) arr[i] = coeffs[i];
-            ffmpeg.sws_setColorspaceDetails(_sws, arr, 0, arr, 1, 0, 1 << 16, 1 << 16);
-            _swsW = w;
-            _swsH = h;
-            _swsFmt = fmt;
+            _scaler?.Dispose();
+            _scaler = new Scaler(w, h, fmt, w, h, AVPixelFormat.AV_PIX_FMT_BGRA, toYuv: false, Scaler.DefaultThreads);
         }
 
         int stride = w * 4;
         if (_pixels.Length != stride * h) _pixels = new byte[stride * h];
         fixed (byte* dst = _pixels)
         {
-            var dstData = new byte*[] { dst, null, null, null };
-            var dstStride = new[] { stride, 0, 0, 0 };
-            ffmpeg.sws_scale(_sws, frame->data, frame->linesize, 0, h, dstData, dstStride);
+            _scaler.ScaleToPacked(frame, dst, stride);
         }
         return new DecodedFrame(w, h, stride, _pixels, frame->pts);
     }
@@ -102,8 +90,8 @@ public sealed unsafe class H264Decoder : IDisposable
     public void Dispose()
     {
         if (_ctx == null) return;
-        ffmpeg.sws_freeContext(_sws);
-        _sws = null;
+        _scaler?.Dispose();
+        _scaler = null;
         var frame = _frame;
         ffmpeg.av_frame_free(&frame);
         var packet = _packet;

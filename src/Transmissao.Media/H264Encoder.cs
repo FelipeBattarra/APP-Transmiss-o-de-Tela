@@ -16,8 +16,7 @@ public sealed unsafe class H264Encoder : IDisposable
     private AVCodecContext* _ctx;
     private AVFrame* _frame;
     private AVPacket* _packet;
-    private SwsContext* _sws;
-    private int _swsSrcW, _swsSrcH;
+    private Scaler? _scaler;
     private long _nextPts;
     private long _lastPtsUs = -1;
     private readonly Dictionary<long, long> _ptsToUs = new();
@@ -73,6 +72,8 @@ public sealed unsafe class H264Encoder : IDisposable
         _ctx->color_primaries = AVColorPrimaries.AVCOL_PRI_BT709;
         _ctx->color_trc = AVColorTransferCharacteristic.AVCOL_TRC_BT709;
         _ctx->profile = ffmpeg.AV_PROFILE_H264_HIGH;
+        // Fatias permitem que quem assiste decodifique o quadro em várias threads, sem atraso extra.
+        if (height >= 720) _ctx->slices = 4;
 
         AVDictionary* options = null;
         foreach (var (k, v) in OptionsFor(codecName, fps))
@@ -123,7 +124,7 @@ public sealed unsafe class H264Encoder : IDisposable
         "h264_amf" => [("usage", "ultralowlatency"), ("quality", "speed"), ("rc", "cbr"), ("header_spacing", (fps * 2).ToString())],
         "h264_qsv" => [("preset", "veryfast"), ("look_ahead", "0"), ("async_depth", "1"), ("forced_idr", "1")],
         "h264_mf" => [("hw_encoding", "1"), ("rate_control", "cbr"), ("scenario", "display_remoting")],
-        "libx264" => [("preset", "veryfast"), ("tune", "zerolatency")],
+        "libx264" => [("preset", fps >= 60 ? "superfast" : "veryfast"), ("tune", "zerolatency")],
         _ => [],
     };
 
@@ -149,9 +150,7 @@ public sealed unsafe class H264Encoder : IDisposable
         EnsureScaler(sourceWidth, sourceHeight);
 
         FFmpegLoader.Check(ffmpeg.av_frame_make_writable(_frame), "av_frame_make_writable");
-        var src = new byte*[] { (byte*)bgra, null, null, null };
-        var srcStride = new[] { stride, 0, 0, 0 };
-        ffmpeg.sws_scale(_sws, src, srcStride, 0, sourceHeight, _frame->data, _frame->linesize);
+        _scaler!.ScalePacked(bgra, stride, _frame);
 
         // pts em unidades de quadro, sempre crescente; guardamos o tempo real para o pacote.
         if (ptsUs <= _lastPtsUs) ptsUs = _lastPtsUs + 1;
@@ -220,25 +219,16 @@ public sealed unsafe class H264Encoder : IDisposable
 
     private void EnsureScaler(int srcW, int srcH)
     {
-        if (_sws != null && srcW == _swsSrcW && srcH == _swsSrcH) return;
-        ffmpeg.sws_freeContext(_sws);
-        _sws = ffmpeg.sws_getContext(srcW, srcH, AVPixelFormat.AV_PIX_FMT_BGRA, Width, Height, _pixFmt,
-            ffmpeg.SWS_BILINEAR, null, null, null);
-        if (_sws == null) throw new FFmpegException("Não foi possível criar o conversor de imagem.");
-        // BGRA (faixa completa) -> YUV BT.709 faixa limitada
-        var coeffs = ffmpeg.sws_getCoefficients(ffmpeg.SWS_CS_ITU709);
-        var arr = new int_array4();
-        for (uint i = 0; i < 4; i++) arr[i] = coeffs[i];
-        ffmpeg.sws_setColorspaceDetails(_sws, arr, 1, arr, 0, 0, 1 << 16, 1 << 16);
-        _swsSrcW = srcW;
-        _swsSrcH = srcH;
+        if (_scaler != null && _scaler.SrcW == srcW && _scaler.SrcH == srcH) return;
+        _scaler?.Dispose();
+        _scaler = new Scaler(srcW, srcH, AVPixelFormat.AV_PIX_FMT_BGRA, Width, Height, _pixFmt, toYuv: true, Scaler.DefaultThreads);
     }
 
     public void Dispose()
     {
         if (_ctx == null) return;
-        ffmpeg.sws_freeContext(_sws);
-        _sws = null;
+        _scaler?.Dispose();
+        _scaler = null;
         var frame = _frame;
         ffmpeg.av_frame_free(&frame);
         var packet = _packet;

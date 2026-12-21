@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private readonly AppHost _host;
     private readonly DispatcherTimer _networkCheck = new() { Interval = TimeSpan.FromSeconds(15) };
     private readonly DispatcherTimer _liveRefresh = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly Dictionary<string, ViewerWindow> _viewerWindows = new(StringComparer.OrdinalIgnoreCase);
     private bool _closingConfirmed;
 
     public MainWindow(AppHost host)
@@ -83,9 +84,20 @@ public partial class MainWindow : Window
 
     private async Task WatchAsync(string name, string? fingerprint, IPEndPoint endpoint)
     {
+        // A mesma transmissão só abre uma vez: se já está aberta, traz a janela para a frente.
+        var key = fingerprint ?? endpoint.ToString();
+        if (_viewerWindows.TryGetValue(key, out var existing))
+        {
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Activate();
+            return;
+        }
+
         var session = new ViewerSession(_host.Identity, _host.Trust, _host.Prompts, _host.LocalName, name, fingerprint,
             () => _host.ResolveEndpoint(fingerprint, endpoint), _host.Settings.Current.ViewerVolume);
         var window = new ViewerWindow(_host, session);
+        _viewerWindows[key] = window;
+        window.Closed += (_, _) => _viewerWindows.Remove(key);
         window.Show();
         await Task.CompletedTask;
     }
