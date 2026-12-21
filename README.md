@@ -2,7 +2,7 @@
 
 ## ⬇️ [Baixar o instalador (Windows)](https://github.com/FelipeBattarra/APP-Transmiss-o-de-Tela/raw/main/instalador/TransmissaoDeTela-win-Setup.exe)
 
-Baixe, dê dois cliques e siga a seção [Instalar](#instalar). O arquivo fica na pasta [`instalador/`](instalador/) deste repositório (versão 0.1.1).
+Baixe, dê dois cliques e siga a seção [Instalar](#instalar). O arquivo fica na pasta [`instalador/`](instalador/) deste repositório (versão 0.2.0).
 
 ---
 
@@ -60,6 +60,7 @@ Para revogar um PC: **Dispositivos confiáveis → Remover**.
 | Tela preta para quem assiste | Janelas minimizadas não são capturadas. Alguns jogos em tela cheia exclusiva também não: use o modo janela sem bordas ou transmita a **Tela** inteira. |
 | Borda amarela na janela transmitida | É do Windows 10, mostra que a janela está sendo capturada. No Windows 11 ela não aparece. |
 | Imagem travando no Wi-Fi | Reduza a taxa de bits ou use cabo. |
+| Ping alto / FPS caindo pela VPN (Radmin, Hamachi etc.) | O app baixa a taxa de bits sozinho quando a conexão aperta (aparece "rede apertada" na tela de quem transmite). Pela internet, comece com 720p 30 fps e 2500 kbps. No Radmin, confira se a conexão com o outro PC é direta: se for por "relay", a banda é bem limitada. |
 | Algo estranho | **Abrir pasta de logs** na tela principal. |
 
 Os dados do app ficam em `%LOCALAPPDATA%\TransmissaoDeTela` (configurações, identidade, dispositivos confiáveis e logs).

@@ -83,3 +83,47 @@ public class MediaLogicTests
         Assert.Equal(new float[] { 3, 4, 5, 6 }, all);
     }
 }
+
+public class AdaptiveBitrateTests
+{
+    [Fact]
+    public void Drops_fast_on_congestion_and_recovers_slowly()
+    {
+        var a = new Transmissao.Core.Streaming.AdaptiveBitrate(8000, 60, 0);
+        Assert.True(a.Update(10, 0));
+        Assert.Equal(5200, a.CurrentKbps);
+        Assert.False(a.Update(10, 500));          // espera 1 s entre reduções
+        a.Update(10, 1000);
+        a.Update(10, 2000);
+        a.Update(10, 3000);
+        Assert.True(a.CurrentKbps < 1500);
+        Assert.Equal(15, a.CurrentFps);           // muito pouca banda: menos FPS
+
+        // Conexão melhora: não sobe antes de 5 s calmos.
+        Assert.False(a.Update(0, 4000));
+        Assert.False(a.Update(0, 7500));
+        Assert.True(a.Update(0, 8000));          // 5 s depois da última fila cheia (3000)
+        long t = 8000;
+        while (a.IsReduced) { t += 500; a.Update(0, t); }
+        Assert.Equal(8000, a.CurrentKbps);
+        Assert.Equal(60, a.CurrentFps);
+    }
+
+    [Fact]
+    public void Never_goes_below_minimum()
+    {
+        var a = new Transmissao.Core.Streaming.AdaptiveBitrate(1000, 30, 0);
+        for (long t = 0; t < 20000; t += 1000) a.Update(50, t);
+        Assert.Equal(Transmissao.Core.Streaming.AdaptiveBitrate.MinKbps, a.CurrentKbps);
+    }
+
+    [Fact]
+    public void Medium_backlog_holds_steady()
+    {
+        var a = new Transmissao.Core.Streaming.AdaptiveBitrate(4000, 30, 0);
+        a.Update(10, 0);
+        int reduced = a.CurrentKbps;
+        for (long t = 1000; t < 30000; t += 500) a.Update(2, t);
+        Assert.Equal(reduced, a.CurrentKbps);
+    }
+}

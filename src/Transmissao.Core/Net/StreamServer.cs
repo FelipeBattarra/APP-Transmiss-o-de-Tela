@@ -80,6 +80,12 @@ public sealed class StreamServer : IAsyncDisposable
         Log.Info($"Servidor ouvindo na porta {Port}.");
     }
 
+    /// <summary>Maior fila de vídeo entre os espectadores (quadros esperando para sair). Mede congestionamento.</summary>
+    public int VideoBacklog
+    {
+        get { lock (_gate) return _viewers.Count == 0 ? 0 : _viewers.Max(v => v.PendingVideo); }
+    }
+
     public IReadOnlyList<ViewerInfo> Viewers
     {
         get { lock (_gate) return _viewers.Select(v => v.Info).ToList(); }

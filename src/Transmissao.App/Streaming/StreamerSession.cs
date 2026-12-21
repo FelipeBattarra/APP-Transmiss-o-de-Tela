@@ -36,6 +36,9 @@ public sealed class StreamerSession : IAsyncDisposable
     private byte[] _lastFrame = [];
     private int _lastStride, _lastW, _lastH;
     private Timer? _idleTimer;
+    private Timer? _adaptTimer;
+    private AdaptiveBitrate _adaptive;
+    private long _lastEncoderRecreateMs;
     private int _stopped;
     private string? _forcedEncoder;
 
@@ -61,7 +64,15 @@ public sealed class StreamerSession : IAsyncDisposable
         _server = server;
         Target = target;
         _quality = quality.Normalize();
+        _adaptive = new AdaptiveBitrate(_quality.VideoBitrateKbps, _quality.Fps, 0);
     }
+
+    /// <summary>Taxa de bits em uso agora (pode estar abaixo da escolhida se a rede estiver apertada).</summary>
+    public int CurrentBitrateKbps => _adaptive.CurrentKbps;
+    public int CurrentFps => _adaptive.CurrentFps;
+    public bool IsAdapting => _adaptive.IsReduced;
+
+    private long NowMs => _clock.ElapsedMilliseconds;
 
     private long NowUs => _clock.ElapsedTicks * 1_000_000 / Stopwatch.Frequency;
 
@@ -83,6 +94,7 @@ public sealed class StreamerSession : IAsyncDisposable
         ApplyAudio(audio);
         _capture.Start();
         _idleTimer = new Timer(_ => OnIdleTick(), null, 250, 250);
+        _adaptTimer = new Timer(_ => OnAdaptTick(), null, 500, 500);
     }
 
     private StreamInfoMsg BuildInfo(int srcW, int srcH, bool hasAudio)
@@ -96,7 +108,7 @@ public sealed class StreamerSession : IAsyncDisposable
     private void OnFrame(IntPtr bgra, int stride, int width, int height)
     {
         long now = NowUs;
-        long interval = 1_000_000 / _quality.Fps;
+        long interval = 1_000_000 / _adaptive.CurrentFps;
         // Limita ao FPS escolhido (a captura entrega na taxa do monitor).
         if (now - _lastAcceptedUs < interval * 9 / 10 && Volatile.Read(ref _keyframePending) == 0) return;
         _lastAcceptedUs = now;
@@ -127,6 +139,27 @@ public sealed class StreamerSession : IAsyncDisposable
             {
                 fixed (byte* p = _lastFrame)
                     EncodeLocked((IntPtr)p, _lastStride, _lastW, _lastH, now);
+            }
+        }
+    }
+
+    /// <summary>Qualidade automática: olha a fila de envio e ajusta a taxa de bits do codificador.</summary>
+    private void OnAdaptTick()
+    {
+        if (!_adaptive.Update(_server.VideoBacklog, NowMs)) return;
+        lock (_videoLock)
+        {
+            if (_stopped != 0 || _encoder == null) return;
+            int kbps = _adaptive.CurrentKbps;
+            Log.Info($"Qualidade automática: {kbps} kbps, {_adaptive.CurrentFps} fps (fila {_server.VideoBacklog}).");
+            if (_encoder.SupportsDynamicBitrate)
+            {
+                _encoder.SetBitrate(kbps);
+            }
+            else if (Math.Abs(kbps - _encoder.BitrateKbps) * 4 >= _encoder.BitrateKbps && NowMs - _lastEncoderRecreateMs > 3000)
+            {
+                // Codificador sem troca dinâmica (AMF/Media Foundation): recria com a nova taxa.
+                RecreateEncoderLocked();
             }
         }
     }
@@ -170,7 +203,8 @@ public sealed class StreamerSession : IAsyncDisposable
     {
         _encoder?.Dispose();
         var (w, h) = QualitySettings.OutputSize(_sourceW, _sourceH, _quality.Height);
-        _encoder = H264Encoder.Create(w, h, _quality.Fps, _quality.VideoBitrateKbps, _forcedEncoder is null ? null : [_forcedEncoder]);
+        _encoder = H264Encoder.Create(w, h, _quality.Fps, _adaptive.CurrentKbps, _forcedEncoder is null ? null : [_forcedEncoder]);
+        _lastEncoderRecreateMs = NowMs;
         EncoderName = _encoder.CodecName;
         OutputDescription = $"{w}x{h} · {_quality.Fps} fps · {_quality.VideoBitrateKbps} kbps";
         Interlocked.Exchange(ref _keyframePending, 1);
@@ -184,6 +218,7 @@ public sealed class StreamerSession : IAsyncDisposable
         lock (_videoLock)
         {
             _quality = quality;
+            _adaptive = new AdaptiveBitrate(quality.VideoBitrateKbps, quality.Fps, NowMs);
             _server.ViewerLimit = quality.ViewerLimit;
             if (_encoder != null) RecreateEncoderLocked();
             _server.UpdateStreamInfo(BuildInfo(_sourceW, _sourceH, audio.HasAudio));
@@ -291,6 +326,7 @@ public sealed class StreamerSession : IAsyncDisposable
     {
         if (Interlocked.Exchange(ref _stopped, 1) == 1) return;
         _idleTimer?.Dispose();
+        _adaptTimer?.Dispose();
         _server.KeyframeRequested -= OnKeyframeRequested;
         StopAudio();
         _capture?.Dispose();

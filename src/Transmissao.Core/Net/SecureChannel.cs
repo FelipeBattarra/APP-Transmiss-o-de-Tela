@@ -96,7 +96,10 @@ public sealed class SecureChannel : IAsyncDisposable
     private static void ConfigureSocket(TcpClient tcp)
     {
         tcp.NoDelay = true;
-        tcp.SendBufferSize = 1024 * 1024;
+        // Buffer de envio pequeno de propósito: com 1 MB, numa VPN/internet a 3 Mbps cabiam ~3 s de vídeo
+        // "presos" no Windows, virando ping alto. Pequeno, o atraso aparece na nossa fila, onde dá para
+        // reagir (baixar a taxa de bits ou pular quadros).
+        tcp.SendBufferSize = 64 * 1024;
         tcp.ReceiveBufferSize = 1024 * 1024;
     }
 

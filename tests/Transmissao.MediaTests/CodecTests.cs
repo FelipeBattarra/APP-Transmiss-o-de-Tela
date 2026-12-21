@@ -82,6 +82,33 @@ public class CodecTests
     }
 
     [Fact]
+    public void Dynamic_bitrate_change_takes_effect()
+    {
+        using var encoder = H264Encoder.Create(640, 360, 30, 6000, ["libx264"]);
+        Assert.True(encoder.SupportsDynamicBitrate);
+        var rnd = new Random(7);
+        var frame = new byte[640 * 360 * 4];
+        long high = 0, low = 0;
+        unsafe
+        {
+            fixed (byte* p = frame)
+            {
+                for (int i = 0; i < 120; i++)
+                {
+                    rnd.NextBytes(frame); // ruído: o codificador gasta toda a taxa disponível
+                    if (i == 60) encoder.SetBitrate(600);
+                    encoder.Encode((IntPtr)p, 640 * 4, 640, 360, i * 33_333, false, pk =>
+                    {
+                        if (i is >= 20 and < 60) high += pk.Data.Length;
+                        if (i >= 80) low += pk.Data.Length;
+                    });
+                }
+            }
+        }
+        Assert.True(low * 3 < high, $"esperava queda grande: antes {high}, depois {low}");
+    }
+
+    [Fact]
     public void Decoder_reports_garbage_without_crashing()
     {
         using var decoder = new H264Decoder();

@@ -29,6 +29,20 @@ public sealed unsafe class H264Encoder : IDisposable
     public int Height { get; }
     public int Fps { get; }
     public bool IsHardware => CodecName != "libx264";
+    public int BitrateKbps { get; private set; }
+
+    /// <summary>Codificadores que aceitam trocar a taxa de bits sem reiniciar.</summary>
+    public bool SupportsDynamicBitrate => CodecName is "libx264" or "h264_nvenc" or "h264_qsv";
+
+    /// <summary>Troca a taxa de bits a partir do próximo quadro (só se <see cref="SupportsDynamicBitrate"/>).</summary>
+    public void SetBitrate(int kbps)
+    {
+        ObjectDisposedException.ThrowIf(_ctx == null, this);
+        BitrateKbps = kbps;
+        _ctx->bit_rate = kbps * 1000L;
+        _ctx->rc_max_rate = kbps * 1000L;
+        _ctx->rc_buffer_size = kbps * 1000 / 2;
+    }
 
     private H264Encoder(string codecName, int width, int height, int fps, int bitrateKbps)
     {
@@ -36,6 +50,7 @@ public sealed unsafe class H264Encoder : IDisposable
         Width = width;
         Height = height;
         Fps = fps;
+        BitrateKbps = bitrateKbps;
 
         var codec = ffmpeg.avcodec_find_encoder_by_name(codecName);
         if (codec == null) throw new FFmpegException($"Codificador {codecName} não disponível nesta build do FFmpeg.");

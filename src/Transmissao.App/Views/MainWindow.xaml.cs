@@ -25,6 +25,7 @@ public partial class MainWindow : Window
 {
     private readonly AppHost _host;
     private readonly DispatcherTimer _networkCheck = new() { Interval = TimeSpan.FromSeconds(15) };
+    private readonly DispatcherTimer _liveRefresh = new() { Interval = TimeSpan.FromSeconds(2) };
     private bool _closingConfirmed;
 
     public MainWindow(AppHost host)
@@ -41,6 +42,8 @@ public partial class MainWindow : Window
 
         _networkCheck.Tick += (_, _) => CheckNetwork();
         _networkCheck.Start();
+        _liveRefresh.Tick += (_, _) => { if (_host.Streamer != null) RefreshLive(); };
+        _liveRefresh.Start();
         Loaded += (_, _) =>
         {
             RefreshDevices();
@@ -223,6 +226,7 @@ public partial class MainWindow : Window
         {
             session.OutputDescription ?? $"{q.Fps} fps · {q.VideoBitrateKbps} kbps",
             session.EncoderName is { } enc ? $"codificador {enc}" : null,
+            session.IsAdapting ? $"rede apertada: usando {session.CurrentBitrateKbps} kbps e {session.CurrentFps} fps agora" : null,
             q.ViewerLimit > 0 ? $"limite {q.ViewerLimit} espectadores" : "sem limite de espectadores",
         }.Where(s => s != null));
 
@@ -233,9 +237,6 @@ public partial class MainWindow : Window
         ViewersTitle.Text = viewers.Count == 0 ? "Espectadores" : $"Espectadores ({viewers.Count})";
         NoViewersText.Visibility = viewers.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        // O nome do codificador só aparece depois do primeiro quadro.
-        if (session.EncoderName == null)
-            Dispatcher.InvokeAsync(async () => { await Task.Delay(1500); RefreshLive(); });
     }
 
     private void Kick_Click(object sender, RoutedEventArgs e)
