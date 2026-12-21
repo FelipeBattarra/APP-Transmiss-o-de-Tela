@@ -24,6 +24,7 @@
     <SolidColorBrush x:Key="Danger" Color="#E5484D"/>
 
     <Style TargetType="Window" x:Key="DarkWindow">
+        <Setter Property="Icon" Value="pack://application:,,,/TransmissaoDeTela;component/app.ico"/>
         <Setter Property="Background" Value="{StaticResource Bg}"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="FontFamily" Value="Segoe UI"/>

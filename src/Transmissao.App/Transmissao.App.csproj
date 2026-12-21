@@ -9,6 +9,7 @@
     <AssemblyName>TransmissaoDeTela</AssemblyName>
     <RootNamespace>Transmissao.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <StartupObject>Transmissao.App.Program</StartupObject>
@@ -16,6 +17,7 @@
   <ItemGroup>
     <ApplicationDefinition Remove="App.xaml" />
     <Page Include="App.xaml" />
+    <Resource Include="app.ico" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NAudio.Core" Version="2.2.1" />

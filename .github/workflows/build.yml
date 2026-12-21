@@ -53,7 +53,7 @@ jobs:
           dotnet tool install -g vpk --version 1.2.161
           vpk pack --packId TransmissaoDeTela --packVersion ${{ steps.version.outputs.value }} `
             --packDir publish --mainExe TransmissaoDeTela.exe --packTitle "Transmissão de Tela" `
-            --framework net10.0-x64-desktop --outputDir Releases
+            --framework net10.0-x64-desktop --icon src/Transmissao.App/app.ico --outputDir Releases
 
       - uses: actions/upload-artifact@v4
         with:
