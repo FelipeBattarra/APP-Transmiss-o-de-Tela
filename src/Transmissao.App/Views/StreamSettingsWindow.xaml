@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:Transmissao.App.Views"
-        Style="{StaticResource DarkWindow}" Title="Configurar transmissão" Width="700" Height="980" MinWidth="560" MinHeight="600"
-        WindowStartupLocation="CenterOwner">
+        Style="{StaticResource DarkWindow}" Title="Configurar transmissão" Width="640" Height="760" MinWidth="520" MinHeight="420"
+        WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <Style TargetType="Grid" x:Key="Row">
             <Setter Property="Margin" Value="0,6"/>

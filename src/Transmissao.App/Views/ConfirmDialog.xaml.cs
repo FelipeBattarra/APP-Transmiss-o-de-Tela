@@ -9,6 +9,7 @@ public partial class ConfirmDialog : Window, IResultWindow
     public ConfirmDialog(string title, string message, string yes, string? no)
     {
         InitializeComponent();
+        WindowHelpers.FitToScreen(this);
         Title = title;
         MessageText.Text = message;
         YesButton.Content = yes;

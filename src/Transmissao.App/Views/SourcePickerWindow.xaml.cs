@@ -50,6 +50,7 @@ public partial class SourcePickerWindow : Window
     public SourcePickerWindow()
     {
         InitializeComponent();
+        WindowHelpers.FitToScreen(this);
         WindowsList.ItemsSource = _windows;
         MonitorsList.ItemsSource = _monitors;
         Loaded += async (_, _) => await RefreshAsync(reloadList: true);

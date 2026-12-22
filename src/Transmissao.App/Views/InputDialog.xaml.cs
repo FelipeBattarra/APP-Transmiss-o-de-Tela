@@ -12,6 +12,7 @@ public partial class InputDialog : Window
     public InputDialog(string title, string prompt, string hint, string initial, Func<string, string?> validate)
     {
         InitializeComponent();
+        WindowHelpers.FitToScreen(this);
         Title = title;
         PromptText.Text = prompt;
         HintText.Text = hint;

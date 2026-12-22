@@ -11,6 +11,7 @@ public partial class PairingDialog : Window, IResultWindow
     public PairingDialog(PairingRequest request)
     {
         InitializeComponent();
+        WindowHelpers.FitToScreen(this);
         Heading.Text = request.Incoming
             ? $"{request.RemoteName} quer se conectar a este PC"
             : $"Parear com {request.RemoteName}";

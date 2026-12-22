@@ -11,6 +11,7 @@ public partial class TrustedDevicesWindow : Window
     public TrustedDevicesWindow(TrustStore trust)
     {
         InitializeComponent();
+        WindowHelpers.FitToScreen(this);
         _trust = trust;
         Refresh();
     }

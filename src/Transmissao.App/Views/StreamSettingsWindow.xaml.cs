@@ -49,6 +49,7 @@ public partial class StreamSettingsWindow : Window
     public StreamSettingsWindow(CaptureTarget target, AppSettings settings, bool liveEdit)
     {
         InitializeComponent();
+        WindowHelpers.FitToScreen(this);
         _target = target;
         _settings = settings;
         SourceName.Text = target.DisplayName;

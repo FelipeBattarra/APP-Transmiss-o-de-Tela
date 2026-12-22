@@ -24,6 +24,7 @@ public partial class ViewerWindow : Window
     public ViewerWindow(AppHost host, ViewerSession session)
     {
         InitializeComponent();
+        WindowHelpers.FitToScreen(this);
         _host = host;
         _session = session;
         Title = $"{session.RemoteName} · Transmissão de Tela";

@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     public MainWindow(AppHost host)
     {
         InitializeComponent();
+        WindowHelpers.FitToScreen(this);
         _host = host;
         LocalNameText.Text = host.LocalName;
         LocalIdText.Text = $"ID {Fingerprints.Short(host.Identity.Fingerprint)}";

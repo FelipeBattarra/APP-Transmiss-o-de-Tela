@@ -1,8 +1,8 @@
 <Window x:Class="Transmissao.App.Views.SourcePickerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Style="{StaticResource DarkWindow}" Title="Selecionar fonte" Width="760" Height="860" MinWidth="560" MinHeight="600"
-        WindowStartupLocation="CenterOwner">
+        Style="{StaticResource DarkWindow}" Title="Selecionar fonte" Width="720" Height="760" MinWidth="520" MinHeight="420"
+        WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <DataTemplate x:Key="SourceCard">
             <Border x:Name="Card" Margin="6" CornerRadius="10" BorderThickness="2" BorderBrush="{StaticResource BorderBrush}"
